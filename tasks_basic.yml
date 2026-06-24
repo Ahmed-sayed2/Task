@@ -1,0 +1,70 @@
+---
+- name: Ahmed mohamed sayed tasks
+  hosts: myrouters
+  gather_facts: no
+  vars:
+    U: admin
+    IP: "{{IP2}}"
+    B: "NTI"
+    H: "{{inventory_hostname}}"
+  tasks:
+ 
+  
+    - name: Create Loopback0
+      cisco.ios.ios_config:
+        lines:
+          - ip address 1.1.1.1 255.255.255.255
+        parents: interface Loopback0
+        
+    - name: Add route
+      cisco.ios.ios_config:
+        lines:
+          - ip route 10.10.10.0 255.255.255.0 192.168.1.2
+ 
+
+    - name: T1 create a new user
+      cisco.ios.ios_user:
+        name: "{{U}}"
+        nopassword: true
+        sshkey: "{{ lookup('file', '~/.ssh/lab_rsa.pub') }}"
+        state: present  
+        privilege: 15
+      notify: "T3 banner"
+
+    
+
+    
+
+
+    - name: T4 configure interface settings
+      cisco.ios.ios_config:
+        lines:
+        - description test interface
+        - ip address {{IP}} 255.255.255.0
+        parents: interface GigabitEthernet2
+      notify: "T5 up"
+
+
+    - name: T6 Apply the provided configuration
+      cisco.ios.ios_hostname:
+        config:
+          hostname: "{{H}}"
+        state: merged
+
+
+
+  handlers:
+    - name: "T3 banner"
+      cisco.ios.ios_banner:
+        banner: login
+        text: |
+          this is {{inventory_hostname}} login banner
+          that contains a multiline
+          string
+        state: present
+
+    - name: "T5 up"
+      cisco.ios.ios_interfaces:
+        config:
+        - name: GigabitEthernet2
+          enabled: true
